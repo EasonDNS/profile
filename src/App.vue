@@ -1,13 +1,11 @@
 <template>
-  <router-view></router-view>
+  <router-view v-slot="{ Component }">
+    <transition name="page" mode="out-in">
+      <component :is="Component" />
+    </transition>
+  </router-view>
 </template>
 
-<script>
-
-export default {
-  name: 'App'
-}
+<script setup lang="ts">
+defineOptions({ name: 'App' })
 </script>
-
-<style>
-</style>

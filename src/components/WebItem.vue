@@ -1,51 +1,58 @@
 <template>
-  <div>
-    <h4 class="text-gray">
-      <i class="linecons-tag" :id="transName(item)"></i>{{transName(item)}}
+  <section :id="anchor" class="web-section">
+    <h4 class="section-title">
+      <i :class="item.icon"></i>
+      {{ transName(item) }}
     </h4>
-    <div class="row">
-      <div class="col-sm-3" v-for="(web, idx) in item.web" :key="idx">
-        <div class="xe-widget xe-conversations box2 label-info" title=""
-          @click="openweb(web.url)"
-          data-toggle="tooltip" 
-          data-placement="bottom" 
-          :data-original-title="web.url">
 
-          <div class="xe-comment-entry">
-            <a class="xe-user-img">
-              <img :src="web.logo" class="lozad img-circle" width="40">
-            </a>
-            <div class="xe-comment">
-              <a href="#" class="xe-user-name overflowClip_1">
-                <strong>{{web.title}}</strong>
-              </a>
-              <p class="overflowClip_2">{{web.desc}}</p>
+    <el-row :gutter="12">
+      <el-col v-for="(web, idx) in links" :key="idx" :xs="24" :sm="12" :md="8" :lg="6" :xl="4">
+        <el-tooltip :content="web.url" placement="top" :show-after="500">
+          <el-card class="site-card" shadow="hover" @click="openweb(web.url)">
+            <div class="site-inner">
+              <el-image class="site-logo" :src="asset(web.logo)" fit="contain" lazy>
+                <template #error>
+                  <div class="logo-fallback">{{ (web.title || '?').charAt(0) }}</div>
+                </template>
+              </el-image>
+              <div class="site-text">
+                <div class="site-title">{{ web.title }}</div>
+                <div class="site-desc">{{ web.desc }}</div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <br />
-  </div>
+          </el-card>
+        </el-tooltip>
+      </el-col>
+    </el-row>
+  </section>
 </template>
 
-<script>
-export default {
-  name: 'WebItem',
-  props: {
-    item: Object,
-    transName: Function
-  },
-  methods: {
-    openweb(url) {
-      window.open(url, '_blank');
-    }
-  }
+<script setup lang="ts">
+import { computed } from 'vue'
+import { usePublicStore } from '@/stores'
+import type { ISiteLink, ISiteSection } from '@/stores/IStoreType'
+
+defineOptions({ name: 'WebItem' })
+
+const props = defineProps<{
+  item: ISiteSection
+}>()
+
+const publicStore = usePublicStore()
+const { transName } = publicStore
+
+const links = computed<ISiteLink[]>(() => props.item.web ?? [])
+
+const anchor = computed(() => transName(props.item))
+
+/** data.json 里的 logo 是 public 下的相对路径，统一转成根路径 */
+const asset = (path: string): string => {
+  if (!path) return ''
+  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:')) return path
+  return '/' + path.replace(/^\.?\//, '')
+}
+
+const openweb = (url: string) => {
+  window.open(url, '_blank', 'noopener')
 }
 </script>
-
-<style scoped>
-i {
-  margin-right: 7px;
-}
-</style>
