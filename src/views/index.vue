@@ -117,14 +117,20 @@
       </el-header>
 
       <!-- 内容区 -->
-      <el-main v-loading="loading" class="main-content">
+      <el-main
+        v-loading="loading"
+        class="main-content"
+        :class="{ 'is-editing': editMode }"
+        @contextmenu.prevent="enterEditMode"
+      >
         <template v-for="(item, idx) in sections" :key="`sec-${idx}`">
-          <WebItem v-if="item.web" :item="item" />
+          <WebItem v-if="item.web" :item="item" @edit="handleCardEdit" />
           <template v-else>
             <WebItem
               v-for="(subItem, subIdx) in item.children"
               :key="`sec-${idx}-${subIdx}`"
               :item="subItem"
+              @edit="handleCardEdit"
             />
           </template>
         </template>
@@ -134,6 +140,30 @@
     </el-container>
 
     <el-backtop :right="24" :bottom="24" />
+
+    <!-- 编辑模式工具条：悬浮在顶栏中间，不挤压卡片 -->
+    <Teleport to="body">
+      <Transition name="edit-bar">
+        <div v-if="editMode" class="edit-toolbar">
+          <span class="edit-toolbar-dot"></span>
+          <div class="edit-toolbar-text">
+            <strong>编辑模式</strong>
+            <span>拖拽跨分区排序 · 点击卡片修改 · Esc / 完成退出</span>
+          </div>
+          <button type="button" class="edit-toolbar-done" @click="exitEditMode">完成</button>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- 卡片编辑器 -->
+    <CardEditor
+      v-if="editing"
+      :link="editing.link"
+      :section-name="editing.section"
+      :sections="sectionOptions"
+      @close="editing = null"
+      @save="handleCardSave"
+    />
   </el-container>
 </template>
 
@@ -141,13 +171,15 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import WebItem from '@/components/WebItem.vue'
+import CardEditor from '@/components/CardEditor.vue'
 import SiteFooter from '@/components/Footer.vue'
 import { useNavigationStore, usePublicStore } from '@/stores'
 import { useGsap } from '@/composables/useGsap'
-import type { LangKey } from '@/stores/IStoreType'
+import type { ISiteLink, LangKey } from '@/stores/IStoreType'
 
 defineOptions({ name: 'Index' })
 
@@ -155,11 +187,84 @@ const navStore = useNavigationStore()
 const publicStore = usePublicStore()
 
 const { sections, activeAnchor, loading, source } = storeToRefs(navStore)
-const { collapsed, sidebarOpen, currentLang, langList } = storeToRefs(publicStore)
+const { collapsed, sidebarOpen, currentLang, langList, editMode } = storeToRefs(publicStore)
 const { transName } = publicStore
 
 const router = useRouter()
 const route = useRoute()
+
+/** 正在编辑的卡片 */
+interface IEditingCard {
+  section: string
+  link: ISiteLink
+}
+
+const editing = ref<IEditingCard | null>(null)
+
+/** 编辑器里可选的“所属分区”：只列能直接放卡片的叶子分区 */
+const sectionOptions = computed(() =>
+  navStore.flatSections
+    .filter((section) => Array.isArray(section.web) && !section.children?.length)
+    .map((section) => section.name)
+)
+
+const enterEditMode = () => {
+  publicStore.setEditMode(true)
+}
+
+const exitEditMode = () => {
+  editing.value = null
+  publicStore.setEditMode(false)
+}
+
+const handleCardEdit = (payload: IEditingCard) => {
+  editing.value = payload
+}
+
+const handleCardSave = (payload: {
+  title: string
+  url: string
+  desc: string
+  logo: string
+  section: string
+}) => {
+  const current = editing.value
+  if (!current?.link.uid) {
+    ElMessage.error('卡片标识缺失，无法保存')
+    return
+  }
+
+  const ok = navStore.updateCard(
+    current.link.uid,
+    {
+      title: payload.title,
+      url: payload.url,
+      desc: payload.desc,
+      logo: payload.logo
+    },
+    payload.section
+  )
+
+  if (ok) {
+    ElMessage.success('修改已保存')
+  } else {
+    ElMessage.error('保存失败，请重试')
+  }
+}
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  // 编辑器打开时由 CardEditor 自己处理 Esc；万一编辑器没挂载成功，这里兜底退出
+  if (editing.value) {
+    if (!document.querySelector('.card-editor')) editing.value = null
+    return
+  }
+  if (editMode.value) exitEditMode()
+}
+
+watch(editMode, (value) => {
+  if (!value) editing.value = null
+})
 
 type RootRef = HTMLElement | { $el: HTMLElement }
 
@@ -242,6 +347,7 @@ watch(
 
 onMounted(async () => {
   window.addEventListener('resize', handleResize)
+  window.addEventListener('keydown', onKeydown)
   handleResize()
 
   await navStore.loadSections()
@@ -251,6 +357,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('keydown', onKeydown)
+  publicStore.setEditMode(false)
   ctx?.revert()
   killAll()
 })
@@ -261,5 +369,119 @@ onBeforeUnmount(() => {
   font-size: 15px;
   font-weight: 600;
   color: #5c6b77;
+}
+
+.edit-toolbar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 3200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  max-width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(94, 231, 255, 0.28);
+  background: linear-gradient(145deg, rgba(9, 19, 33, 0.94), rgba(5, 11, 20, 0.94));
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(94, 231, 255, 0.05) inset,
+    0 0 30px rgba(56, 189, 248, 0.1);
+  backdrop-filter: blur(14px);
+  color: #d9f7ff;
+  transform: translateX(-50%);
+}
+
+.edit-toolbar-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #5ee7ff;
+  box-shadow: 0 0 12px #5ee7ff;
+  animation: edit-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes edit-dot {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.edit-toolbar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.edit-toolbar-text strong {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.edit-toolbar-text span {
+  font-size: 11px;
+  color: #6f8aa6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edit-toolbar-done {
+  flex: 0 0 auto;
+  border: 1px solid rgba(94, 231, 255, 0.5);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: linear-gradient(120deg, #5ee7ff, #3b82f6);
+  color: #04121f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.edit-toolbar-done:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+}
+
+.edit-bar-enter-active,
+.edit-bar-leave-active {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.edit-bar-enter-from,
+.edit-bar-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -10px);
+}
+
+@media (max-width: 1199px) {
+  .edit-toolbar-text span {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .edit-toolbar {
+    top: 8px;
+    max-width: calc(100vw - 24px);
+    gap: 8px;
+  }
 }
 </style>

@@ -6,6 +6,16 @@ interface ISiteLink {
   logo: string
   title: string
   desc: string
+  /** 后端 navigation 表的行 id（接口模式下用于回写排序） */
+  id?: number | string
+  /** 后端 navigation 表的全局排序值 */
+  ids?: number | string
+  /** 所属分区（接口模式下来自 category） */
+  category?: string
+  /** 本地稳定标识：用于保存编辑/删除/跨分区覆盖，由分区名 + title + url 生成 */
+  uid?: string
+  /** 首次加载时所在的分区，用于判断是否被跨分区移动 */
+  baseSection?: string
 }
 
 interface ISiteSection {
@@ -37,6 +47,8 @@ interface IPublicStateType {
   collapsed: boolean
   /** 移动端侧边栏抽屉是否打开 */
   sidebarOpen: boolean
+  /** 卡片编辑模式（右键进入：抖动、可点击编辑） */
+  editMode: boolean
 }
 
 // ------------------------------------------------------------------

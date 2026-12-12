@@ -31,43 +31,54 @@ class Request {
     // 响应拦截：拆包 + 统一错误提示
     this.instance.interceptors.response.use(
       (response: AxiosResponse<IAxiosResponse>) => {
-        const res = response.data
-        if (SUCCESS_CODES.includes(res.code)) {
-          return { ...response, data: res.data }
+        const res = response.data as unknown
+        const silent = response.config.silent === true
+        // 兼容直接返回数组/原始数据的后端（不入 { code, message, data } 信封）
+        if (res === null || typeof res !== 'object' || !('code' in res)) {
+          return response
         }
-        if (res.code === 401) {
-          ElMessage.error(res.message || '请重新登录')
-          return Promise.reject(new Error(res.message))
+        const body = res as IAxiosResponse
+        if (SUCCESS_CODES.includes(body.code)) {
+          return { ...response, data: body.data }
         }
-        ElMessage.error(res.message || '请求失败')
-        return { ...response, data: res }
+        if (body.code === 401) {
+          if (!silent) ElMessage.error(body.message || '请重新登录')
+          return Promise.reject(new Error(body.message))
+        }
+        if (!silent) ElMessage.error(body.message || '请求失败')
+        return { ...response, data: body }
       },
       (error) => {
+        const silent = error.config?.silent === true
         if (error.response) {
           const { status, data } = error.response as {
             status: number
             data?: { message?: string }
           }
-          switch (status) {
-            case 400:
-              ElMessage.error(data?.message || '请求参数错误')
-              break
-            case 403:
-              ElMessage.error('没有权限访问')
-              break
-            case 404:
-              ElMessage.error('请求资源不存在')
-              break
-            case 500:
-              ElMessage.error('服务器内部错误')
-              break
-            default:
-              ElMessage.error(data?.message || '请求失败')
+          if (!silent) {
+            switch (status) {
+              case 400:
+                ElMessage.error(data?.message || '请求参数错误')
+                break
+              case 403:
+                ElMessage.error('没有权限访问')
+                break
+              case 404:
+                ElMessage.error('请求资源不存在')
+                break
+              case 500:
+                ElMessage.error('服务器内部错误')
+                break
+              default:
+                ElMessage.error(data?.message || '请求失败')
+            }
           }
-        } else if (error.request) {
-          ElMessage.error('网络异常，请检查网络连接')
-        } else {
-          ElMessage.error('请求配置错误')
+        } else if (!silent) {
+          if (error.request) {
+            ElMessage.error('网络异常，请检查网络连接')
+          } else {
+            ElMessage.error('请求配置错误')
+          }
         }
         return Promise.reject(error)
       }
@@ -83,8 +94,8 @@ class Request {
     return (response as unknown as { data: T }).data
   }
 
-  get<T = unknown>(url: string, params?: Record<string, unknown>) {
-    return this.request<T>({ method: 'GET', url, params })
+  get<T = unknown>(url: string, params?: Record<string, unknown>, config?: AxiosRequestConfig) {
+    return this.request<T>({ method: 'GET', url, params, ...config })
   }
 
   post<T = unknown>(url: string, data?: unknown) {

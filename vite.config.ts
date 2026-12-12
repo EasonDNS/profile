@@ -22,6 +22,11 @@ export default defineConfig({
         target: 'http://localhost:3000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '')
+      },
+      // koadb 的静态资源（上传的 logo 等）挂在 3000 的 /file 下
+      '/file': {
+        target: 'http://localhost:3000',
+        changeOrigin: true
       }
     }
   },

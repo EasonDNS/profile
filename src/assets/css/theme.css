@@ -278,33 +278,203 @@ body.page-body {
 }
 
 /* ---------------- 站点卡片 ---------------- */
-.site-card {
-  cursor: pointer;
-  margin-bottom: 12px;
-  border-radius: 6px;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+/* 卡片网格：CSS Grid，每张卡片等高等宽（有无 logo 都一样） */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.site-card:hover {
-  transform: translateY(-2px);
+.card-cell {
+  position: relative;
+  min-width: 0;
+  z-index: 1;
+  will-change: transform;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-card {
+  /* 固定高度：描述一行 / 两行、有无 logo，卡片尺寸都一致 */
+  position: relative;
+  height: 80px;
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: 6px;
+  transition:
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+  user-select: none;
+}
+
+/* hover：整块抬起放大 + 高光扫过 + logo 微放大（位移放在 card-cell 上，不干扰 Flip） */
+@media (hover: hover) {
+  .card-cell:hover {
+    z-index: 3;
+    transform: translateY(-6px) scale(1.06);
+  }
+
+  .card-cell:hover .site-card {
+    border-color: rgba(64, 158, 255, 0.52);
+    box-shadow:
+      0 18px 36px rgba(24, 48, 78, 0.18),
+      0 0 0 1px rgba(64, 158, 255, 0.2),
+      0 0 26px rgba(64, 158, 255, 0.14);
+  }
+
+  .card-cell:hover .site-title {
+    color: var(--ws-accent);
+  }
+
+  .card-cell:hover .site-logo,
+  .card-cell:hover .logo-fallback {
+    transform: scale(1.08) rotate(-2deg);
+  }
+
+  .card-cell:hover .site-card::after {
+    opacity: 0.65;
+    transform: translateX(140%) skewX(-18deg);
+  }
+}
+
+.site-card::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.5),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-140%) skewX(-18deg);
+  transition:
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+/* 编辑态：整块卡片像 iOS 图标一样抖动 */
+.is-editing .site-card {
+  animation: card-jiggle 0.34s ease-in-out infinite alternate;
+  transform-origin: 50% 80%;
+  cursor: pointer;
+}
+
+.is-editing .card-cell:hover {
+  transform: none;
+}
+
+.is-editing .site-card::after {
+  display: none;
+}
+
+/* 编辑态空分区也留一块可落点 */
+.is-editing .card-grid.is-empty {
+  min-height: 80px;
+  border: 1px dashed rgba(64, 158, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(64, 158, 255, 0.03);
+}
+
+@keyframes card-jiggle {
+  0% {
+    transform: rotate(-0.65deg) translateY(0);
+  }
+  100% {
+    transform: rotate(0.65deg) translateY(-1px);
+  }
+}
+
+.site-title {
+  transition: color 0.25s ease;
+}
+
+.site-logo,
+.logo-fallback {
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+
+/* 编辑态右上角删除按钮 */
+.card-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 6;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff6b6b, #e03131);
+  box-shadow:
+    0 4px 10px rgba(224, 49, 49, 0.38),
+    0 0 0 2px rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  animation: card-remove-in 0.26s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.card-remove span {
+  width: 9px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.card-remove:hover {
+  transform: scale(1.14);
+  box-shadow:
+    0 6px 14px rgba(224, 49, 49, 0.5),
+    0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+@keyframes card-remove-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .site-card .el-card__body {
-  padding: 12px;
+  height: 100%;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
 }
 
 .site-inner {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-width: 0;
 }
 
-.site-logo {
+.site-logo,
+.logo-fallback {
+  /* logo 位固定 40×40，缺图时用首字母占位，尺寸完全一致 */
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
   border-radius: 50%;
+}
+
+.site-logo {
   background: #f5f7fa;
   overflow: hidden;
 }
@@ -316,9 +486,6 @@ body.page-body {
 }
 
 .logo-fallback {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
   background: #e8eef6;
   color: var(--ws-accent);
   display: flex;
@@ -331,6 +498,8 @@ body.page-body {
 .site-text {
   min-width: 0;
   flex: 1 1 auto;
+  max-height: 56px;
+  overflow: hidden;
 }
 
 .site-title {
@@ -352,6 +521,114 @@ body.page-body {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---------------- 拖拽排序 ---------------- */
+/* 占位块：被拖走的卡片原位留一个虚线空位 */
+.card-ghost .site-card {
+  background: rgba(45, 140, 240, 0.08);
+  border: 1px dashed var(--ws-accent);
+  box-shadow: none;
+  animation: none !important;
+}
+
+.card-ghost .site-card::after {
+  display: none;
+}
+
+.card-ghost .site-inner {
+  opacity: 0.2;
+}
+
+/* 拖拽中：其它卡片停止抖动 / hover 位移；被拖的克隆卡片浮起来 */
+body.is-dragging {
+  cursor: grabbing;
+}
+
+body.is-dragging .card-cell:not(.card-drag) {
+  transform: none !important;
+}
+
+body.is-dragging .card-cell:not(.card-drag) .site-card {
+  animation: none !important;
+}
+
+/* 跟随光标的克隆卡片：缩放呼吸 + 倾斜摆动 + 霓虹阴影 */
+.card-drag .site-card {
+  border-color: rgba(94, 231, 255, 0.7);
+  box-shadow:
+    0 22px 44px rgba(8, 20, 38, 0.4),
+    0 0 0 1px rgba(94, 231, 255, 0.35),
+    0 0 34px rgba(56, 189, 248, 0.34);
+  cursor: grabbing;
+  animation: card-drag-float 1.1s ease-in-out infinite !important;
+}
+
+@keyframes card-drag-float {
+  0% {
+    transform: scale(1.04) rotate(-2.2deg) translateY(-2px);
+  }
+  50% {
+    transform: scale(1.09) rotate(2deg) translateY(-8px);
+  }
+  100% {
+    transform: scale(1.04) rotate(-2.2deg) translateY(-2px);
+  }
+}
+
+.card-chosen .site-card {
+  border-color: rgba(45, 140, 240, 0.55);
+}
+
+.main-content.is-editing {
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-cell {
+    transition: none;
+  }
+
+  .is-editing .site-card,
+  .card-drag .site-card,
+  .card-remove {
+    animation: none !important;
+  }
+
+  .site-card::after {
+    display: none;
+  }
+}
+
+/* 网格响应式 */
+@media (max-width: 1919px) {
+  .card-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1199px) {
+  .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991px) {
+  .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------------- 页脚 ---------------- */

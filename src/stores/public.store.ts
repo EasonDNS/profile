@@ -19,7 +19,8 @@ const usePublicStore = defineStore('public', {
   state: (): IPublicStateType => ({
     lang: 'zh',
     collapsed: false,
-    sidebarOpen: false
+    sidebarOpen: false,
+    editMode: false
   }),
 
   getters: {
@@ -52,6 +53,14 @@ const usePublicStore = defineStore('public', {
 
     setSidebarOpen(open: boolean) {
       this.sidebarOpen = open
+    },
+
+    setEditMode(value: boolean) {
+      this.editMode = value
+    },
+
+    toggleEditMode() {
+      this.editMode = !this.editMode
     }
   }
 })

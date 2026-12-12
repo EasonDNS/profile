@@ -1,9 +1,10 @@
 import { ref, type Ref } from 'vue'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Flip } from 'gsap/Flip'
 
 // 插件只注册一次
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, Flip)
 
 // 开发环境挂到 window，便于排查滚动触发器
 if (import.meta.env.DEV) {
@@ -138,6 +139,25 @@ export function useGsap() {
     })
   }
 
+  /**
+   * 记录一组元素的当前布局（FLIP 的 First 阶段）
+   * 元素重排后调用 flipFrom()，即可得到位置 + 尺寸平滑过渡的动画
+   */
+  const flipState = (targets: Element[] | string) => {
+    return Flip.getState(targets)
+  }
+
+  /** 播放 FLIP 动画（Last / Invert / Play） */
+  const flipFrom = (state: Flip.FlipState, vars?: Flip.FromToVars) => {
+    return Flip.from(state, {
+      duration: 0.45,
+      ease: 'power3.out',
+      absolute: true,
+      scale: true,
+      ...vars
+    })
+  }
+
   /** 清理全部动画与滚动触发器 */
   const killAll = () => {
     timelines.value.forEach((tl) => tl.kill())
@@ -153,6 +173,8 @@ export function useGsap() {
     killTimeline,
     scrollReveal,
     parallax,
+    flipState,
+    flipFrom,
     killAll
   }
 }
