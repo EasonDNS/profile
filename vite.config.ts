@@ -6,6 +6,9 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
 
+  // 相对路径：产物可以放在任意子目录（如 https://nas.easondns.top/TH/dist/）
+  base: './',
+
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

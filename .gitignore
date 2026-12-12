@@ -22,3 +22,10 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# 构建产物备份目录（部署时轮换出来的）
+dist.old-*/
+dist.prev-*/
+
+# 测试缓存
+coverage

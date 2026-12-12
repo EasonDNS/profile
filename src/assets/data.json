@@ -1,246 +1,249 @@
 [
-    {
-        "name": "导航页",
-        "en_name": "Recommended",
-        "icon": "linecons-star",
-        "children": [
-            {
-                "name": "NAS",
-                "en_name": "nas",
-                "web": [
-                    {
-                        "url": "http://nas.easondns.top:600",
-                        "logo": "",
-                        "title": "主页",
-                        "desc": "NAS的个人主页"
-                    },
-                    {
-                        "url": "http://",
-                        "logo": "",
-                        "title": "",
-                        "desc": ""
-                    }
-                ]
-
-
-            }
-        ],
+  {
+    "name": "导航页",
+    "en_name": "Recommended",
+    "icon": "linecons-star",
+    "children": [
+      {
+        "name": "NAS",
+        "en_name": "nas",
         "web": [
-            {
-                "url": "http://nas.easondns.top:600",
-                "logo": "",
-                "title": "nas",
-                "desc": "NAS管理接口"
-            },
-            {
-                "url": "https://behance.net/",
-                "logo": "assets/images/logos/behance.png",
-                "title": "Behance",
-                "desc": "Adobe旗下的设计师交流平台，来自世界各地的设计师在这里分享自己的作品。"
-            },
-            {
-                "url": "http://huaban.com/",
-
-                "title": "花瓣",
-                "desc": "收集灵感,保存有用的素材"
-            },
-            {
-                "url": "https://medium.com/",
-                "logo": "assets/images/logos/medium.png",
-                "title": "Medium",
-                "desc": "高质量设计文章"
-            },
-            {
-                "url": "http://www.uisdc.com/",
-                "logo": "assets/images/logos/uisdc.png",
-                "title": "优设",
-                "desc": "设计师交流学习平台"
-            },
-            {
-                "url": "https://www.producthunt.com",
-                "logo": "assets/images/logos/producthunt.png",
-                "title": "Producthunt",
-                "desc": "发现新鲜有趣的产品"
-            },
-            {
-                "url": "https://www.youtube.com",
-                "logo": "assets/images/logos/youtube.png",
-                "title": "Youtube",
-                "desc": "全球最大的学习分享平台"
-            },
-            {
-                "url": "https://www.google.com",
-                "logo": "assets/images/logos/google.png",
-                "title": "Google",
-                "desc": "全球最大的UI学习分享平台"
-            }
-        ]
-    },
-
-    {
-        "name": "学习教程",
-        "en_name": "Tutorial",
+          {
+            "url": "http://nas.easondns.top:600",
+            "logo": "",
+            "title": "主页",
+            "desc": "NAS的个人主页"
+          },
+          {
+            "url": "http://",
+            "logo": "",
+            "title": "",
+            "desc": ""
+          }
+        ],
+        "route": "/nav/nas"
+      }
+    ],
+    "web": [
+      {
+        "url": "http://nas.easondns.top:600",
+        "logo": "",
+        "title": "nas",
+        "desc": "NAS管理接口"
+      },
+      {
+        "url": "https://behance.net/",
+        "logo": "assets/images/logos/behance.png",
+        "title": "Behance",
+        "desc": "Adobe旗下的设计师交流平台，来自世界各地的设计师在这里分享自己的作品。"
+      },
+      {
+        "url": "http://huaban.com/",
+        "title": "花瓣",
+        "desc": "收集灵感,保存有用的素材"
+      },
+      {
+        "url": "https://medium.com/",
+        "logo": "assets/images/logos/medium.png",
+        "title": "Medium",
+        "desc": "高质量设计文章"
+      },
+      {
+        "url": "http://www.uisdc.com/",
+        "logo": "assets/images/logos/uisdc.png",
+        "title": "优设",
+        "desc": "设计师交流学习平台"
+      },
+      {
+        "url": "https://www.producthunt.com",
+        "logo": "assets/images/logos/producthunt.png",
+        "title": "Producthunt",
+        "desc": "发现新鲜有趣的产品"
+      },
+      {
+        "url": "https://www.youtube.com",
+        "logo": "assets/images/logos/youtube.png",
+        "title": "Youtube",
+        "desc": "全球最大的学习分享平台"
+      },
+      {
+        "url": "https://www.google.com",
+        "logo": "assets/images/logos/google.png",
+        "title": "Google",
+        "desc": "全球最大的UI学习分享平台"
+      }
+    ],
+    "route": "/nav/recommended"
+  },
+  {
+    "name": "学习教程",
+    "en_name": "Tutorial",
+    "icon": "linecons-pencil",
+    "children": [
+      {
+        "name": "设计规范",
+        "en_name": "Design Guidelines",
+        "web": [
+          {
+            "url": "http://designguidelines.co/",
+            "logo": "assets/images/logos/designguidelines.png",
+            "title": "Design Guidelines",
+            "desc": "Design Guidelines &mdash; The way products are built."
+          },
+          {
+            "url": "https://github.com/alexpate/awesome-design-systems",
+            "logo": "assets/images/logos/awesome_design_systems.png",
+            "title": "Awesome design systems",
+            "desc": " A collection of awesome design systems"
+          },
+          {
+            "url": "https://material.io/guidelines/",
+            "logo": "assets/images/logos/Material_Design.png",
+            "title": "Material Design",
+            "desc": "Introduction - Material Design"
+          },
+          {
+            "url": "https://developer.apple.com/ios/human-interface-guidelines",
+            "logo": "assets/images/logos/human_interface_guidelines.png",
+            "title": "Human Interface Guidelines",
+            "desc": "Human Interface Guidelines iOS"
+          },
+          {
+            "url": "http://viggoz.com/photoshopetiquette/",
+            "logo": "assets/images/logos/photoshopetiquette.png",
+            "title": "Photoshop Etiquette",
+            "desc": "PS礼仪-WEB设计指南"
+          }
+        ],
+        "route": "/nav/design-guidelines"
+      },
+      {
+        "name": "视频教程",
+        "en_name": "Video Tutorial",
+        "web": [
+          {
+            "url": "http://www.photoshoplady.com/",
+            "logo": "assets/images/logos/PhotoshopLady.png",
+            "title": "Photoshop Lady",
+            "desc": "Your Favourite Photoshop Tutorials in One Place"
+          },
+          {
+            "url": "http://doyoudo.com/",
+            "logo": "assets/images/logos/doyoudo.png",
+            "title": "doyoudo",
+            "desc": "创意设计软件学习平台"
+          },
+          {
+            "url": "http://www.c945.com/web-ui-tutorial/",
+            "logo": "assets/images/logos/web_ui_tutorial.png",
+            "title": "没位道",
+            "desc": "WEB UI免费视频公开课"
+          },
+          {
+            "url": "https://www.imooc.com/",
+            "logo": "assets/images/logos/imooc.png",
+            "title": "慕课网",
+            "desc": "程序员的梦工厂（有UI课程）"
+          }
+        ],
+        "route": "/nav/video-tutorial"
+      },
+      {
+        "name": "设计文章",
+        "en_name": "Design Article",
+        "web": [
+          {
+            "url": "http://www.uisdc.com/",
+            "logo": "assets/images/logos/uisdc.png",
+            "title": "优设网",
+            "desc": "设计师交流学习平台"
+          },
+          {
+            "url": "https://webdesignledger.com",
+            "logo": "assets/images/logos/webdesignledger.png",
+            "title": "Web Design Ledger",
+            "desc": "Web Design Blog"
+          },
+          {
+            "url": "https://medium.com/",
+            "logo": "assets/images/logos/medium.png",
+            "title": "Medium",
+            "desc": "Read, write and share stories that matter"
+          }
+        ],
+        "route": "/nav/design-article"
+      },
+      {
+        "name": "设计电台",
+        "en_name": "Design FM",
         "icon": "linecons-pencil",
-        "children": [
-            {
-                "name": "设计规范",
-                "en_name": "Design Guidelines",
-                "web": [
-                    {
-                        "url": "http://designguidelines.co/",
-                        "logo": "assets/images/logos/designguidelines.png",
-                        "title": "Design Guidelines",
-                        "desc": "Design Guidelines &mdash; The way products are built."
-                    },
-                    {
-                        "url": "https://github.com/alexpate/awesome-design-systems",
-                        "logo": "assets/images/logos/awesome_design_systems.png",
-                        "title": "Awesome design systems",
-                        "desc": " A collection of awesome design systems"
-                    },
-                    {
-                        "url": "https://material.io/guidelines/",
-                        "logo": "assets/images/logos/Material_Design.png",
-                        "title": "Material Design",
-                        "desc": "Introduction - Material Design"
-                    },
-                    {
-                        "url": "https://developer.apple.com/ios/human-interface-guidelines",
-                        "logo": "assets/images/logos/human_interface_guidelines.png",
-                        "title": "Human Interface Guidelines",
-                        "desc": "Human Interface Guidelines iOS"
-                    },
-                    {
-                        "url": "http://viggoz.com/photoshopetiquette/",
-                        "logo": "assets/images/logos/photoshopetiquette.png",
-                        "title": "Photoshop Etiquette",
-                        "desc": "PS礼仪-WEB设计指南"
-                    }
-                ]
-            },
-            {
-                "name": "视频教程",
-                "en_name": "Video Tutorial",
-                "web": [
-                    {
-                        "url": "http://www.photoshoplady.com/",
-                        "logo": "assets/images/logos/PhotoshopLady.png",
-                        "title": "Photoshop Lady",
-                        "desc": "Your Favourite Photoshop Tutorials in One Place"
-                    },
-                    {
-                        "url": "http://doyoudo.com/",
-                        "logo": "assets/images/logos/doyoudo.png",
-                        "title": "doyoudo",
-                        "desc": "创意设计软件学习平台"
-                    },
-                    {
-                        "url": "http://www.c945.com/web-ui-tutorial/",
-                        "logo": "assets/images/logos/web_ui_tutorial.png",
-                        "title": "没位道",
-                        "desc": "WEB UI免费视频公开课"
-                    },
-                    {
-                        "url": "https://www.imooc.com/",
-                        "logo": "assets/images/logos/imooc.png",
-                        "title": "慕课网",
-                        "desc": "程序员的梦工厂（有UI课程）"
-                    }
-                ]
-            },
-            {
-                "name": "设计文章",
-                "en_name": "Design Article",
-                "web": [
-                    {
-                        "url": "http://www.uisdc.com/",
-                        "logo": "assets/images/logos/uisdc.png",
-                        "title": "优设网",
-                        "desc": "设计师交流学习平台"
-                    },
-                    {
-                        "url": "https://webdesignledger.com",
-                        "logo": "assets/images/logos/webdesignledger.png",
-                        "title": "Web Design Ledger",
-                        "desc": "Web Design Blog"
-                    },
-                    {
-                        "url": "https://medium.com/",
-                        "logo": "assets/images/logos/medium.png",
-                        "title": "Medium",
-                        "desc": "Read, write and share stories that matter"
-                    }
-                ]
-            },
-            {
-                "name": "设计电台",
-                "en_name": "Design FM",
-                "icon": "linecons-pencil",
-                "web": [
-                    {
-                        "url": "http://uxcoffee.co/",
-                        "logo": "assets/images/logos/uxcoffee.png",
-                        "title": "UX Coffee",
-                        "desc": "《UX Coffee 设计咖》是一档关于用户体验的播客节目。我们邀请来自硅谷和国内的学者和职人来聊聊「产品设计」、「用户体验」和「个人成长」。"
-                    },
-                    {
-                        "url": "https://anyway.fm/",
-                        "logo": "assets/images/logos/anyway.png",
-                        "title": "Anyway.FM",
-                        "desc": "设计杂谈 • UI 设计师 JJ 和 Leon 主播的设计播客"
-                    },
-                    {
-                        "url": "https://www.yineng.fm",
-                        "logo": "assets/images/logos/yineng.png",
-                        "title": "异能电台",
-                        "desc": "将全宇宙设计师的故事讲给你听。"
-                    }
-                ]
-            },
-            {
-                "name": "交互设计",
-                "en_name": "UX",
-                "is_hot": true,
-                "web": [
-                    {
-                        "url": "http://littlebigdetails.com/",
-                        "logo": "assets/images/logos/littlebigdetails.png",
-                        "title": "Little Big Details",
-                        "desc": "Little Big Details is a curated collection of the finer details of design, updated every day. "
-                    },
-                    {
-                        "url": "https://www.smashingmagazine.com/category/user-experience",
-                        "logo": "assets/images/logos/smashingmagazine.png",
-                        "title": "Smashing Magazine",
-                        "desc": "Below you’ll find the best tips to take not only your UX design process but also the experiences you craft to the next level."
-                    },
-                    {
-                        "url": "https://www.nngroup.com/articles/",
-                        "logo": "assets/images/logos/nngroup.png",
-                        "title": "nngroup",
-                        "desc": "Evidence-Based User Experience Research, Training, and Consulting"
-                    },
-                    {
-                        "url": "http://boxesandarrows.com/",
-                        "logo": "assets/images/logos/boxesandarrows.png",
-                        "title": "Boxes and Arrows",
-                        "desc": "Boxes and Arrows is devoted to the practice, innovation, and discussion of design; including graphic design, interaction design, information architecture and the design of business. "
-                    },
-                    {
-                        "url": "http://uxdesignweekly.com/",
-                        "logo": "assets/images/logos/uxdesignweekly.png",
-                        "title": "UX Design Weekly",
-                        "desc": " get a hand picked list of the best user experience design links every week. "
-                    },
-                    {
-                        "url": "http://uxren.cn/",
-                        "logo": "assets/images/logos/uxren.png",
-                        "title": "UX Ren",
-                        "desc": "用户体验人的专业社区"
-                    }
-                ]
-            }
-        ]
-    }
-
+        "web": [
+          {
+            "url": "http://uxcoffee.co/",
+            "logo": "assets/images/logos/uxcoffee.png",
+            "title": "UX Coffee",
+            "desc": "《UX Coffee 设计咖》是一档关于用户体验的播客节目。我们邀请来自硅谷和国内的学者和职人来聊聊「产品设计」、「用户体验」和「个人成长」。"
+          },
+          {
+            "url": "https://anyway.fm/",
+            "logo": "assets/images/logos/anyway.png",
+            "title": "Anyway.FM",
+            "desc": "设计杂谈 • UI 设计师 JJ 和 Leon 主播的设计播客"
+          },
+          {
+            "url": "https://www.yineng.fm",
+            "logo": "assets/images/logos/yineng.png",
+            "title": "异能电台",
+            "desc": "将全宇宙设计师的故事讲给你听。"
+          }
+        ],
+        "route": "/nav/design-fm"
+      },
+      {
+        "name": "交互设计",
+        "en_name": "UX",
+        "is_hot": true,
+        "web": [
+          {
+            "url": "http://littlebigdetails.com/",
+            "logo": "assets/images/logos/littlebigdetails.png",
+            "title": "Little Big Details",
+            "desc": "Little Big Details is a curated collection of the finer details of design, updated every day. "
+          },
+          {
+            "url": "https://www.smashingmagazine.com/category/user-experience",
+            "logo": "assets/images/logos/smashingmagazine.png",
+            "title": "Smashing Magazine",
+            "desc": "Below you’ll find the best tips to take not only your UX design process but also the experiences you craft to the next level."
+          },
+          {
+            "url": "https://www.nngroup.com/articles/",
+            "logo": "assets/images/logos/nngroup.png",
+            "title": "nngroup",
+            "desc": "Evidence-Based User Experience Research, Training, and Consulting"
+          },
+          {
+            "url": "http://boxesandarrows.com/",
+            "logo": "assets/images/logos/boxesandarrows.png",
+            "title": "Boxes and Arrows",
+            "desc": "Boxes and Arrows is devoted to the practice, innovation, and discussion of design; including graphic design, interaction design, information architecture and the design of business. "
+          },
+          {
+            "url": "http://uxdesignweekly.com/",
+            "logo": "assets/images/logos/uxdesignweekly.png",
+            "title": "UX Design Weekly",
+            "desc": " get a hand picked list of the best user experience design links every week. "
+          },
+          {
+            "url": "http://uxren.cn/",
+            "logo": "assets/images/logos/uxren.png",
+            "title": "UX Ren",
+            "desc": "用户体验人的专业社区"
+          }
+        ],
+        "route": "/nav/ux"
+      }
+    ],
+    "route": "/nav/tutorial"
+  }
 ]

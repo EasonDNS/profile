@@ -45,7 +45,7 @@
               class="site-card"
               shadow="hover"
               :style="jiggleStyle(idx)"
-              @click="onCardClick(web)"
+              @click="onCardClick(web, $event)"
               @contextmenu.prevent.stop="onCardContextMenu"
             >
               <div class="site-inner">
@@ -85,6 +85,7 @@ import { gsap } from 'gsap'
 import { useNavigationStore, usePublicStore } from '@/stores'
 import { useGsap } from '@/composables/useGsap'
 import { cardKey } from '@/utils'
+import { playCursorOrb } from '@/utils/cursorOrb'
 import type { ISiteLink, ISiteSection } from '@/stores/IStoreType'
 
 defineOptions({ name: 'WebItem' })
@@ -134,20 +135,224 @@ let dragEndedAt = 0
 let dragScrollTop = 0
 let cleanupTimer = 0
 
+/* ------------------------------------------------------------------
+ * 拖动时的「抓起来」效果：
+ *   卡片变形成圆形 → 圆心精确贴住鼠标 → 移动中不断随机变形
+ * ------------------------------------------------------------------ */
+let grabbedEl: HTMLElement | null = null
+let rafId = 0
+let lastPointer: { x: number; y: number } | null = null
+
+/** 抓取动画状态：transform 全由我们自己逐帧写，避免和 GSAP 抢同一个属性 */
+const grab = {
+  x: 0,
+  y: 0,
+  scaleX: 1,
+  scaleY: 1,
+  rotate: 0,
+  skew: 0,
+  targetScaleX: 1,
+  targetScaleY: 1,
+  targetRotate: 0,
+  targetSkew: 0,
+  radius: '50%',
+  nextMorphAt: 0
+}
+
+const rand = (min: number, max: number) => min + Math.random() * (max - min)
+
+const resetGrab = () => {
+  grab.x = 0
+  grab.y = 0
+  grab.scaleX = 1
+  grab.scaleY = 1
+  grab.rotate = 0
+  grab.skew = 0
+  grab.targetScaleX = 1
+  grab.targetScaleY = 1
+  grab.targetRotate = 0
+  grab.targetSkew = 0
+  grab.radius = '50%'
+  grab.nextMorphAt = 0
+}
+
+/** 取指针坐标（鼠标或触摸） */
+const pointerOf = (event: SortableEvent): { x: number; y: number } | null => {
+  // SortableEvent 的类型定义里没有 originalEvent，运行时是有的
+  const raw = (event as unknown as { originalEvent?: MouseEvent | TouchEvent }).originalEvent
+  if (!raw) return null
+  if ('clientX' in raw && typeof raw.clientX === 'number') {
+    return { x: raw.clientX, y: raw.clientY }
+  }
+  const touch = (raw as TouchEvent).touches?.[0] ?? (raw as TouchEvent).changedTouches?.[0]
+  return touch ? { x: touch.clientX, y: touch.clientY } : null
+}
+
+/** 从任意事件里取出指针坐标（鼠标 / 触摸都兼容） */
+const pointerFromEvent = (event: Event): { x: number; y: number } | null => {
+  const pointer = event as PointerEvent & MouseEvent
+  if (typeof pointer.clientX === 'number' && typeof pointer.clientY === 'number') {
+    return { x: pointer.clientX, y: pointer.clientY }
+  }
+  const touchEvent = event as TouchEvent
+  const touch = touchEvent.touches?.[0] ?? touchEvent.changedTouches?.[0]
+  return touch ? { x: touch.clientX, y: touch.clientY } : null
+}
+
+/**
+ * iOS Safari 在 Sortable 拖动时经常不派发 pointermove，
+ * 所以 pointermove / mousemove / touchmove 三个都监听，只用来更新「最新指针位置」，
+ * 真正的定位交给下面的 rAF 逐帧循环。
+ */
+const onFollowEvent = (event: Event) => {
+  const point = pointerFromEvent(event)
+  if (point) lastPointer = point
+}
+
+/** 随机捏一次的目标值（保持圆形，只做有机形变） */
+const rollMorphTargets = () => {
+  grab.targetScaleX = rand(0.9, 1.1)
+  grab.targetScaleY = rand(0.9, 1.1)
+  grab.targetRotate = rand(-11, 11)
+  grab.targetSkew = rand(-3, 3)
+  const r = () => Math.round(rand(46, 54))
+  grab.radius = `${r()}% ${r()}% ${r()}% ${r()}% / ${r()}% ${r()}% ${r()}% ${r()}%`
+}
+
+/**
+ * 逐帧循环 —— 唯一写 transform 的地方：
+ *   1. 读真实渲染位置，把「圆心 − 指针」的残差补进位移 → 圆心永远压在指针上
+ *   2. 缓动逼近随机目标 → 像被捏住的水球，一直在变形
+ */
+const followLoop = () => {
+  if (!grabbedEl) {
+    rafId = 0
+    return
+  }
+  const el = grabbedEl
+
+  // 1) 中心校正：先量后写，一帧内收敛
+  if (lastPointer) {
+    const rect = el.getBoundingClientRect()
+    const dx = lastPointer.x - (rect.left + rect.width / 2)
+    const dy = lastPointer.y - (rect.top + rect.height / 2)
+    if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+      grab.x += dx
+      grab.y += dy
+    }
+  }
+
+  // 2) 到点换一组随机目标
+  const now = performance.now()
+  if (!grab.nextMorphAt) {
+    grab.nextMorphAt = now + 260
+  } else if (now >= grab.nextMorphAt) {
+    grab.nextMorphAt = now + 300
+    rollMorphTargets()
+  }
+
+  // 3) 缓动逼近
+  const k = 0.18
+  grab.scaleX += (grab.targetScaleX - grab.scaleX) * k
+  grab.scaleY += (grab.targetScaleY - grab.scaleY) * k
+  grab.rotate += (grab.targetRotate - grab.rotate) * k
+  grab.skew += (grab.targetSkew - grab.skew) * k
+
+  // 4) 一次性写入
+  el.style.transformOrigin = 'center center'
+  el.style.transform =
+    `translate3d(${grab.x.toFixed(2)}px, ${grab.y.toFixed(2)}px, 0) ` +
+    `rotate(${grab.rotate.toFixed(2)}deg) ` +
+    `scale(${grab.scaleX.toFixed(3)}, ${grab.scaleY.toFixed(3)}) ` +
+    `skewX(${grab.skew.toFixed(2)}deg)`
+  el.style.borderRadius = grab.radius
+
+  rafId = requestAnimationFrame(followLoop)
+}
+
+const detachFollow = () => {
+  window.removeEventListener('pointermove', onFollowEvent, true)
+  window.removeEventListener('mousemove', onFollowEvent, true)
+  window.removeEventListener('touchmove', onFollowEvent, true)
+  if (rafId) {
+    cancelAnimationFrame(rafId)
+    rafId = 0
+  }
+}
+
+const attachFollow = () => {
+  detachFollow()
+  const options: AddEventListenerOptions = { passive: true, capture: true }
+  window.addEventListener('pointermove', onFollowEvent, options)
+  window.addEventListener('mousemove', onFollowEvent, options)
+  window.addEventListener('touchmove', onFollowEvent, options)
+  rafId = requestAnimationFrame(followLoop)
+}
+
+/** 停掉抓取效果并清干净内联样式 */
+const stopGrabEffect = () => {
+  detachFollow()
+  if (grabbedEl) {
+    const el = grabbedEl
+    grabbedEl = null
+    el.classList.remove('is-grabbed-circle')
+    el.style.transform = ''
+    el.style.transformOrigin = ''
+    el.style.borderRadius = ''
+  }
+  resetGrab()
+}
+
+/** 拖动开始时：变圆形 + 圆心贴指针 + 随机变形 */
+const startGrabEffect = (event: SortableEvent) => {
+  stopGrabEffect()
+
+  const pointer = pointerOf(event)
+  lastPointer = pointer
+
+  // Sortable 的 fallback 副本是异步插进 body 的，等两帧再取
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const wrap = document.querySelector<HTMLElement>('.card-drag')
+      const el = wrap?.querySelector<HTMLElement>('.site-card') ?? wrap
+      if (!el) return
+
+      resetGrab()
+      grabbedEl = el
+      el.classList.add('is-grabbed-circle')
+
+      // 先摆到指针位置，避免第一帧从原卡片位置「闪」过来
+      if (pointer) {
+        const rect = el.getBoundingClientRect()
+        grab.x = pointer.x - (rect.left + rect.width / 2)
+        grab.y = pointer.y - (rect.top + rect.height / 2)
+        el.style.transformOrigin = 'center center'
+        el.style.transform = `translate3d(${grab.x.toFixed(2)}px, ${grab.y.toFixed(2)}px, 0)`
+      }
+
+      attachFollow()
+    })
+  )
+}
+
 /** 清掉 GSAP / Sortable 写在卡片上的内联动画样式，避免覆盖 CSS（如编辑态抖动） */
 const clearInlineAnimationStyles = () => {
   document.querySelectorAll<HTMLElement>('.site-card').forEach((el) => {
     el.style.transform = ''
     el.style.opacity = ''
+    el.style.boxShadow = ''
     el.style.removeProperty('translate')
     el.style.removeProperty('rotate')
     el.style.removeProperty('scale')
+    el.style.removeProperty('border-radius')
+    el.style.removeProperty('skewX')
   })
 }
 
 const cleanupDragState = () => {
   window.clearTimeout(cleanupTimer)
   cleanupTimer = 0
+  stopGrabEffect()
   clearInlineAnimationStyles()
   document.body.classList.remove('is-dragging')
 }
@@ -171,6 +376,9 @@ const onDragStart = (event: SortableEvent) => {
   )
   flipSnapshot = cards.length ? flipState(cards) : null
 
+  // 被抓住的卡片：贴住鼠标中心浮起 + 持续随机变形
+  startGrabEffect(event)
+
   // 占位块（ghost）形状变化动画
   requestAnimationFrame(() => {
     const ghost = document.querySelector<HTMLElement>('.card-ghost .site-card')
@@ -187,6 +395,8 @@ const onDragStart = (event: SortableEvent) => {
 const onDragEnd = async (event: SortableEvent) => {
   dragEndedAt = Date.now()
   dragging.value = false
+  // 先停掉抓取动画，避免和下面的落位动画抢 transform
+  stopGrabEffect()
 
   await nextTick()
 
@@ -245,14 +455,27 @@ const onCrossAdd = (event: SortableEvent) => {
   )
 }
 
-const onCardClick = (web: ISiteLink) => {
+const onCardClick = (web: ISiteLink, event?: MouseEvent) => {
   // 刚拖完就松手会触发 click，这里忽略掉
   if (Date.now() - dragEndedAt < 250) return
   if (editMode.value) {
     emit('edit', { section: props.item.name, link: web })
     return
   }
+
+  // 先同步打开新标签页（放到动画之后会被浏览器判定为弹窗而拦截）
   window.open(web.url, '_blank', 'noopener')
+
+  // 选中的卡片缩成圆形、圆心贴住鼠标并跟随一小段，再飞走
+  const anchor = (event?.currentTarget as HTMLElement | null) ?? null
+  const rect = anchor?.getBoundingClientRect()
+  if (!rect) return
+  playCursorOrb({
+    fromRect: rect,
+    x: event?.clientX ?? rect.left + rect.width / 2,
+    y: event?.clientY ?? rect.top + rect.height / 2,
+    label: initialOf(web)
+  })
 }
 
 const onCardContextMenu = () => {

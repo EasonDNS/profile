@@ -10,7 +10,12 @@ import {
   sortBySavedOrder
 } from '@/utils'
 import localSections from '@/assets/data.json'
-import type { INavigationStateType, ISiteLink, ISiteSection } from './IStoreType'
+import type {
+  IBreadcrumbItem,
+  INavigationStateType,
+  ISiteLink,
+  ISiteSection
+} from './IStoreType'
 
 /** 打包进产物的兜底数据（src/assets/data.json） */
 const LOCAL_SECTIONS = localSections as unknown as ISiteSection[]
@@ -19,13 +24,33 @@ const LOCAL_SECTIONS = localSections as unknown as ISiteSection[]
 const makeLinkUid = (sectionName: string, link: ISiteLink): string =>
   `card:${sectionName}|${link.title}|${link.url}`
 
-/** 给分区里的每张卡片补上 uid / baseSection（含子分区） */
-const ensureSectionMeta = (section: ISiteSection) => {
+/** 分区名 → 路由 slug（接口模式下没有 route 字段时兜底生成） */
+const slugify = (value: string): string =>
+  (value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'section'
+
+/** 给分区里的每张卡片补上 uid / baseSection，并补上唯一 route（含子分区） */
+const ensureSectionMeta = (section: ISiteSection, usedRoutes?: Set<string>) => {
+  if (!section.route) {
+    const base = slugify(section.en_name || section.name)
+    let route = `/nav/${base}`
+    let i = 2
+    while (usedRoutes?.has(route)) {
+      route = `/nav/${base}-${i}`
+      i += 1
+    }
+    section.route = route
+  }
+  usedRoutes?.add(section.route)
+
   section.web?.forEach((link) => {
     if (!link.uid) link.uid = makeLinkUid(section.name, link)
     if (!link.baseSection) link.baseSection = section.name
   })
-  section.children?.forEach(ensureSectionMeta)
+  section.children?.forEach((child) => ensureSectionMeta(child, usedRoutes))
 }
 
 /** 递归按 localStorage 里保存的顺序重排分区卡片（含子分区） */
@@ -42,7 +67,8 @@ const useNavigationStore = defineStore('navigation', {
     sections: [],
     activeAnchor: '',
     loading: false,
-    source: 'local'
+    source: 'local',
+    breadcrumb: []
   }),
 
   getters: {
@@ -51,6 +77,14 @@ const useNavigationStore = defineStore('navigation', {
       return state.sections.flatMap((section) =>
         section.children ? [section, ...section.children] : [section]
       )
+    },
+
+    /** 按路由地址找分区（左侧菜单 / 面包屑跳转都走这里） */
+    sectionByRoute(state: INavigationStateType): (route: string) => ISiteSection | undefined {
+      const all: ISiteSection[] = state.sections.flatMap((section: ISiteSection) =>
+        section.children ? [section, ...section.children] : [section]
+      )
+      return (route: string) => all.find((section: ISiteSection) => section.route === route)
     },
 
     /** 站点总数 */
@@ -102,14 +136,47 @@ const useNavigationStore = defineStore('navigation', {
       this.source = 'local'
     },
 
-    /** 补 uid / baseSection，并回放本机保存的编辑、删除、跨分区移动 */
+    /** 补 uid / baseSection / route，并回放本机保存的编辑、删除、跨分区移动 */
     prepareSections() {
-      this.sections.forEach(ensureSectionMeta)
+      const usedRoutes = new Set<string>()
+      this.sections.forEach((section) => ensureSectionMeta(section, usedRoutes))
       applyCardOverrides(this.sections)
     },
 
     setActiveAnchor(anchor: string) {
       this.activeAnchor = anchor
+    },
+
+    /**
+     * 把一个分区压进面包屑轨迹。
+     * - 轨迹里已有同一个路由 → 不重复添加（保持原位置，只做高亮）
+     * - 与最后一条相同 → 忽略
+     * - 超过 maxLength 时丢掉最早的一条
+     */
+    pushBreadcrumb(section: ISiteSection | undefined, maxLength = 12) {
+      if (!section?.route) return
+
+      // 不能重复：已存在就直接返回
+      if (this.breadcrumb.some((item) => item.route === section.route)) return
+
+      const last = this.breadcrumb[this.breadcrumb.length - 1]
+      if (last?.route === section.route) return
+
+      const item: IBreadcrumbItem = {
+        route: section.route,
+        name: section.name,
+        en_name: section.en_name,
+        icon: section.icon
+      }
+      this.breadcrumb.push(item)
+      if (this.breadcrumb.length > maxLength) {
+        this.breadcrumb.splice(0, this.breadcrumb.length - maxLength)
+      }
+    },
+
+    /** 清空面包屑轨迹 */
+    clearBreadcrumb() {
+      this.breadcrumb = []
     },
 
     /** 用 localStorage 里保存的顺序重排各分区的卡片（含子分区） */

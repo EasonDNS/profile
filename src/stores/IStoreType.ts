@@ -22,8 +22,19 @@ interface ISiteSection {
   name: string
   en_name: string
   icon: string
+  /** 该菜单唯一的路由地址，如 /nav/recommended（左侧菜单、面包屑都靠它跳转） */
+  route?: string
   web?: ISiteLink[]
   children?: ISiteSection[]
+}
+
+/** 面包屑条目：记录用户依次点过的菜单 */
+interface IBreadcrumbItem {
+  /** 唯一路由地址 */
+  route: string
+  name: string
+  en_name: string
+  icon?: string
 }
 
 // ------------------------------------------------------------------
@@ -64,6 +75,8 @@ interface INavigationStateType {
   loading: boolean
   /** 数据来源：本地 data.json 或后端接口 */
   source: DataSource
+  /** 面包屑轨迹：用户点过的菜单按顺序累积 */
+  breadcrumb: IBreadcrumbItem[]
 }
 
 // ------------------------------------------------------------------
@@ -78,6 +91,7 @@ interface IResponseType<T = unknown> {
 export type {
   ISiteLink,
   ISiteSection,
+  IBreadcrumbItem,
   LangKey,
   ILangOption,
   IPublicStateType,

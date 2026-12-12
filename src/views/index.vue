@@ -1,6 +1,6 @@
 <template>
   <el-container ref="layoutRef" class="layout">
-    <!-- 侧边栏 -->
+    <!-- 左侧导航 -->
     <el-aside
       class="sidebar"
       :class="{ 'is-collapsed': collapsed, 'is-open': sidebarOpen }"
@@ -18,33 +18,47 @@
           class="sidebar-menu"
           :collapse="collapsed"
           :collapse-transition="false"
-          :default-active="activeAnchor"
+          :default-active="route.path"
           background-color="#1b1e24"
           text-color="#9aa2ab"
           active-text-color="#ffffff"
           @select="handleSelect"
         >
           <template v-for="(menu, idx) in sections" :key="`menu-${idx}`">
-            <!-- 有子分类 -->
-            <el-sub-menu v-if="menu.children" :index="`group-${idx}`">
+            <!-- 只有子分类、自己没有卡片的：折叠组 -->
+            <el-sub-menu
+              v-if="menu.children?.length && !menu.web?.length"
+              :index="`group-${idx}`"
+            >
               <template #title>
                 <i :class="menu.icon"></i>
                 <span>{{ transName(menu) }}</span>
               </template>
               <el-menu-item
-                v-for="(submenu, subIdx) in menu.children"
-                :key="`sub-${subIdx}`"
-                :index="transName(submenu)"
+                v-for="(child, subIdx) in menu.children"
+                :key="`sub-${idx}-${subIdx}`"
+                :index="child.route || `child-${idx}-${subIdx}`"
               >
-                {{ transName(submenu) }}
+                {{ transName(child) }}
               </el-menu-item>
             </el-sub-menu>
 
-            <!-- 普通分类 -->
-            <el-menu-item v-else :index="transName(menu)">
-              <i :class="menu.icon"></i>
-              <template #title>{{ transName(menu) }}</template>
-            </el-menu-item>
+            <!-- 自身可跳转的菜单项，子分区跟在下面（缩进） -->
+            <template v-else>
+              <el-menu-item :index="menu.route || `top-${idx}`">
+                <i :class="menu.icon"></i>
+                <template #title>{{ transName(menu) }}</template>
+              </el-menu-item>
+              <el-menu-item
+                v-for="(child, subIdx) in menu.children"
+                :key="`flat-${idx}-${subIdx}`"
+                class="is-sub-item"
+                :index="child.route || `child-${idx}-${subIdx}`"
+              >
+                <span class="sub-dash"></span>
+                <template #title>{{ transName(child) }}</template>
+              </el-menu-item>
+            </template>
           </template>
         </el-menu>
       </div>
@@ -62,7 +76,7 @@
     <div v-if="sidebarOpen" class="sidebar-mask" @click="publicStore.setSidebarOpen(false)"></div>
 
     <el-container class="layout-body">
-      <!-- 顶栏 -->
+      <!-- 顶栏（结构保持原样） -->
       <el-header class="topbar" height="60px">
         <div class="topbar-left">
           <el-button class="desktop-only" text @click="publicStore.toggleCollapsed()">
@@ -116,32 +130,27 @@
         </div>
       </el-header>
 
-      <!-- 内容区 -->
+      <!-- 面包屑导航：选中左侧菜单后在这条轨迹上累积 -->
+      <NavBreadcrumb ref="breadcrumbRef" />
+
+      <!-- 内容区：当前选中菜单的视图 -->
       <el-main
         v-loading="loading"
         class="main-content"
         :class="{ 'is-editing': editMode }"
         @contextmenu.prevent="enterEditMode"
       >
-        <template v-for="(item, idx) in sections" :key="`sec-${idx}`">
-          <WebItem v-if="item.web" :item="item" @edit="handleCardEdit" />
-          <template v-else>
-            <WebItem
-              v-for="(subItem, subIdx) in item.children"
-              :key="`sec-${idx}-${subIdx}`"
-              :item="subItem"
-              @edit="handleCardEdit"
-            />
-          </template>
-        </template>
-
-        <SiteFooter />
+        <router-view v-slot="{ Component }">
+          <transition name="section-fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </el-main>
     </el-container>
 
     <el-backtop :right="24" :bottom="24" />
 
-    <!-- 编辑模式工具条：悬浮在顶栏中间，不挤压卡片 -->
+    <!-- 编辑模式工具条 -->
     <Teleport to="body">
       <Transition name="edit-bar">
         <div v-if="editMode" class="edit-toolbar">
@@ -154,16 +163,6 @@
         </div>
       </Transition>
     </Teleport>
-
-    <!-- 卡片编辑器 -->
-    <CardEditor
-      v-if="editing"
-      :link="editing.link"
-      :section-name="editing.section"
-      :sections="sectionOptions"
-      @close="editing = null"
-      @save="handleCardSave"
-    />
   </el-container>
 </template>
 
@@ -171,145 +170,77 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import WebItem from '@/components/WebItem.vue'
-import CardEditor from '@/components/CardEditor.vue'
-import SiteFooter from '@/components/Footer.vue'
+import NavBreadcrumb from '@/components/NavBreadcrumb.vue'
 import { useNavigationStore, usePublicStore } from '@/stores'
-import { useGsap } from '@/composables/useGsap'
-import type { ISiteLink, LangKey } from '@/stores/IStoreType'
+import type { LangKey } from '@/stores/IStoreType'
 
-defineOptions({ name: 'Index' })
+defineOptions({ name: 'LayoutShell' })
 
 const navStore = useNavigationStore()
 const publicStore = usePublicStore()
 
-const { sections, activeAnchor, loading, source } = storeToRefs(navStore)
+const { sections, loading, source } = storeToRefs(navStore)
 const { collapsed, sidebarOpen, currentLang, langList, editMode } = storeToRefs(publicStore)
 const { transName } = publicStore
 
 const router = useRouter()
 const route = useRoute()
 
-/** 正在编辑的卡片 */
-interface IEditingCard {
-  section: string
-  link: ISiteLink
-}
-
-const editing = ref<IEditingCard | null>(null)
-
-/** 编辑器里可选的“所属分区”：只列能直接放卡片的叶子分区 */
-const sectionOptions = computed(() =>
-  navStore.flatSections
-    .filter((section) => Array.isArray(section.web) && !section.children?.length)
-    .map((section) => section.name)
-)
+const breadcrumbRef = ref<InstanceType<typeof NavBreadcrumb> | null>(null)
 
 const enterEditMode = () => {
   publicStore.setEditMode(true)
 }
 
 const exitEditMode = () => {
-  editing.value = null
   publicStore.setEditMode(false)
-}
-
-const handleCardEdit = (payload: IEditingCard) => {
-  editing.value = payload
-}
-
-const handleCardSave = (payload: {
-  title: string
-  url: string
-  desc: string
-  logo: string
-  section: string
-}) => {
-  const current = editing.value
-  if (!current?.link.uid) {
-    ElMessage.error('卡片标识缺失，无法保存')
-    return
-  }
-
-  const ok = navStore.updateCard(
-    current.link.uid,
-    {
-      title: payload.title,
-      url: payload.url,
-      desc: payload.desc,
-      logo: payload.logo
-    },
-    payload.section
-  )
-
-  if (ok) {
-    ElMessage.success('修改已保存')
-  } else {
-    ElMessage.error('保存失败，请重试')
-  }
 }
 
 const onKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Escape') return
-  // 编辑器打开时由 CardEditor 自己处理 Esc；万一编辑器没挂载成功，这里兜底退出
-  if (editing.value) {
-    if (!document.querySelector('.card-editor')) editing.value = null
-    return
-  }
   if (editMode.value) exitEditMode()
 }
-
-watch(editMode, (value) => {
-  if (!value) editing.value = null
-})
 
 type RootRef = HTMLElement | { $el: HTMLElement }
 
 const layoutRef = ref<RootRef | null>(null)
 
-/**
- * ref 挂在 el-container（组件）上拿到的是组件实例，不是 DOM 节点，
- * gsap.context 的作用域必须是真实 Element，这里取 $el
- */
+/** ref 挂在 el-container 上拿到的是组件实例，gsap.context 需要真实 DOM */
 const rootEl = computed<HTMLElement | null>(() => {
   const el = layoutRef.value
   if (!el) return null
   return el instanceof HTMLElement ? el : (el.$el ?? null)
 })
 
-const { scrollReveal, killAll } = useGsap()
-
 let ctx: ReturnType<typeof gsap.context> | null = null
 
-/** 首屏入场动画：侧边栏滑入 → 顶栏落下 → 菜单项错落淡入，其余分区交给 ScrollTrigger */
+/** 首屏入场：侧边栏滑入 → 顶栏落下 → 面包屑 → 菜单项错落淡入 */
 const initAnimation = () => {
   const scope = rootEl.value
   if (!scope) return
 
   ctx = gsap.context(() => {
     const tl = gsap.timeline({ defaults: { ease: 'power2.out' } })
-    // clearProps：动画结束后把内联 transform 交还给 CSS（移动端靠 CSS 做抽屉位移）
     tl.from('.sidebar', { xPercent: -100, duration: 0.55, clearProps: 'transform' })
       .from('.topbar', { y: -24, opacity: 0, duration: 0.45 }, '-=0.25')
+      .from('.nav-breadcrumb', { y: -12, opacity: 0, duration: 0.35 }, '-=0.2')
       .from(
         '.sidebar-menu .el-menu-item, .sidebar-menu .el-sub-menu__title',
         { opacity: 0, x: -14, duration: 0.3, stagger: 0.04 },
         '-=0.2'
       )
-
-    scrollReveal('.web-section', '.main-content')
   }, scope)
 
   ScrollTrigger.refresh()
 }
 
-const handleSelect = (anchor: string) => {
-  navStore.setActiveAnchor(anchor)
+/** 菜单点击：跳路由（面包屑由路由 watch 统一压入） */
+const handleSelect = (index: string) => {
   publicStore.setSidebarOpen(false)
-  document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  if (!index.startsWith('/')) return
+  if (route.path !== index) router.push(index)
 }
 
 const handleLangCommand = (key: string | number | object) => {
@@ -323,15 +254,28 @@ const handleResize = () => {
 }
 
 const goHome = () => {
-  if (route.path !== '/') {
-    router.push('/')
+  const first = navStore.sections[0]?.route
+  if (first && route.path !== first) {
+    router.push(first)
     return
   }
   document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'smooth' })
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-/** 切换语言时卡片轻微错落淡入，提示内容已更新 */
+/** 路由变化 → 把对应分区压进面包屑（面包屑自己播入场动画） */
+watch(
+  () => route.path,
+  async (path) => {
+    await nextTick()
+    const matched = navStore.sectionByRoute(path)
+    if (matched) navStore.pushBreadcrumb(matched)
+    ScrollTrigger.refresh()
+  },
+  { immediate: true }
+)
+
+/** 切换语言时卡片轻微错落淡入 */
 watch(
   () => publicStore.lang,
   async () => {
@@ -341,7 +285,6 @@ watch(
       { opacity: 0.15 },
       { opacity: 1, duration: 0.3, stagger: 0.002, overwrite: true }
     )
-    ScrollTrigger.refresh()
   }
 )
 
@@ -352,6 +295,12 @@ onMounted(async () => {
 
   await navStore.loadSections()
   await nextTick()
+
+  // 首次进入：把第一个分区写进面包屑
+  const first = navStore.sections[0]
+  if (first?.route && route.path === '/') {
+    navStore.pushBreadcrumb(first)
+  }
   initAnimation()
 })
 
@@ -360,7 +309,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   publicStore.setEditMode(false)
   ctx?.revert()
-  killAll()
 })
 </script>
 
@@ -369,6 +317,39 @@ onBeforeUnmount(() => {
   font-size: 15px;
   font-weight: 600;
   color: #5c6b77;
+}
+
+/* 子菜单项缩进提示 */
+.sidebar-menu .is-sub-item {
+  padding-left: 38px !important;
+  font-size: 13px;
+}
+
+.sub-dash {
+  display: inline-block;
+  width: 8px;
+  height: 1px;
+  margin-right: 8px;
+  background: rgba(154, 162, 171, 0.5);
+  vertical-align: middle;
+}
+
+/* 视图切换过渡 */
+.section-fade-enter-active,
+.section-fade-leave-active {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.section-fade-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.section-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .edit-toolbar {

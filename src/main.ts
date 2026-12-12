@@ -11,6 +11,7 @@ import 'element-plus/dist/index.css'
 import './assets/css/fonts/linecons/css/linecons.css'
 import './assets/css/fonts/fontawesome/css/font-awesome.min.css'
 import './assets/css/theme.css'
+import './assets/css/orb.css'
 
 const app = createApp(App)
 
